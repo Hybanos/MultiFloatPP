@@ -1,0 +1,3 @@
+cmake -B build -G Ninja || exit
+cmake --build build --parallel || exit
+./build/src/main || exit

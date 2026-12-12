@@ -1,0 +1,134 @@
+#pragma once
+
+#include "multifloat.hpp"
+#include "base.hpp"
+
+template <typename T, int size>
+inline MultiFloat<T, 1> MultiFloat<T, size>::operator+(MultiFloat<T, 1> _y) {
+    return MultiFloat(_x[0] + _y[0]);
+}
+
+template <typename T, int size>
+inline MultiFloat<T, 2> MultiFloat<T, size>::operator+(MultiFloat<T, 2> _y) {
+
+    T x_0 = _x[0];
+    T x_1 = _x[1];
+    T y_0 = _y[0];
+    T y_1 = _y[1];
+
+    twosum(x_0, y_0);
+    twosum(x_1, y_1);
+
+    fasttwosum(x_0, x_1);
+
+    y_0 = y_0 + y_1;
+
+    y_0 = y_0 + x_1;
+
+    fasttwosum(x_0, y_0);
+
+    return MultiFloat(x_0, y_0);
+}
+
+template <typename T, int size>
+inline MultiFloat<T, 3> MultiFloat<T, size>::operator+(MultiFloat<T, 3> _y) {
+
+    T x_0 = _x[0];
+    T x_1 = _x[1];
+    T x_2 = _x[2];
+    T y_0 = _y[0];
+    T y_1 = _y[1];
+    T y_2 = _y[2];
+
+    twosum(x_0, y_0);
+    twosum(x_1, y_1);
+    twosum(x_2, y_2);
+
+    fasttwosum(x_0, x_1);
+    twosum(y_1, x_2);
+
+    y_0 += y_2;
+
+    fasttwosum(x_0, y_1);
+
+    twosum(y_0, x_1);
+
+    x_1 += x_2;
+
+    twosum(x_1, y_1);
+
+    twosum(y_0, x_1);
+
+    fasttwosum(x_0, y_0);
+    x_1 += y_1;
+
+    fasttwosum(y_0, x_1);
+
+    fasttwosum(x_0, y_0);
+
+    fasttwosum(y_0, x_1);
+
+    return MultiFloat(x_0, y_0, x_1);
+}
+
+template <typename T, int size>
+inline MultiFloat<T, 4> MultiFloat<T, size>::operator+(MultiFloat<T, 4> _y) {
+
+    T x_0 = _x[0];
+    T x_1 = _x[1];
+    T x_2 = _x[2];
+    T x_3 = _x[3];
+    T y_0 = _y[0];
+    T y_1 = _y[1];
+    T y_2 = _y[2];
+    T y_3 = _y[3];
+
+    twosum(x_0, y_0);
+    twosum(x_1, y_1);
+    twosum(x_2, y_2);
+    twosum(x_3, y_3);
+
+    fasttwosum(x_0, x_1);
+    twosum(y_1, x_2);
+    twosum(y_2, x_3);
+
+    y_0 += y_3;
+
+    twosum(y_0, x_3);
+
+    fasttwosum(x_1, y_1);
+    twosum(x_2, y_2);
+
+    fasttwosum(x_0, x_1);
+    fasttwosum(y_1, x_2);
+
+    twosum(y_0, y_1);
+    x_2 += y_2;
+
+    fasttwosum(x_1, x_3);
+
+    twosum(y_0, x_1);
+    twosum(y_1, x_2);
+
+    fasttwosum(x_0, y_0);
+    twosum(x_1, y_1);
+    x_2 += x_3;
+
+    fasttwosum(y_0, x_1);
+    twosum(y_1, x_2);
+
+    fasttwosum(x_0, y_0);
+    fasttwosum(x_1, y_1);
+
+    fasttwosum(y_0, x_1);
+    y_1 += x_2;
+
+    fasttwosum(x_0, y_0);
+    fasttwosum(x_1, y_1);
+
+    fasttwosum(y_0, x_1);
+
+    fasttwosum(x_1, y_1);
+
+    return MultiFloat(x_0, y_0, x_1, y_1);
+}
