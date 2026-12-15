@@ -1,4 +1,5 @@
 #pragma once
 
-#include "multifloat.hpp"
-#include "add.hpp"
+#include "fp/multifloat.hpp"
+#include "fp/add.hpp"
+#include "fp/mul.hpp"

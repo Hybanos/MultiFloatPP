@@ -20,6 +20,11 @@ class MultiFloat {
         MultiFloat<T, 2> operator+(MultiFloat<T, 2> y);
         MultiFloat<T, 3> operator+(MultiFloat<T, 3> y);
         MultiFloat<T, 4> operator+(MultiFloat<T, 4> y);
+
+        MultiFloat<T, 1> operator*(MultiFloat<T, 1> y);
+        MultiFloat<T, 2> operator*(MultiFloat<T, 2> y);
+        MultiFloat<T, 3> operator*(MultiFloat<T, 3> y);
+        MultiFloat<T, 4> operator*(MultiFloat<T, 4> y);
 };
 
 template <typename T, int size>

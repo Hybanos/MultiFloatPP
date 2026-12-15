@@ -1,6 +1,7 @@
 #pragma once
 
 #include <utility>
+#include <cmath>
 
 template <typename T>
 inline std::pair<T, T> twosum(T x, T y) {
@@ -32,7 +33,7 @@ inline std::pair<T, T> twoprod(T x, T y) {
     T p, e;
 
     p = x * y;
-    e = x * y - p;
+    e = std::fma(x, y, -p);
 
     return {p, e};
 }
