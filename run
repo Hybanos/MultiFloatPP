@@ -6,4 +6,4 @@ fi
 
 cmake -B build -G "$GENERATOR" || exit
 cmake --build build --parallel || exit
-./build/src/main || exit
+./build/src/tests || exit
