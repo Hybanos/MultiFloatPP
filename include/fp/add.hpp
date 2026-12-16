@@ -2,7 +2,6 @@
 
 #include <tuple>
 
-#include "multifloat.hpp"
 #include "base.hpp"
 
 template <typename T, int size>

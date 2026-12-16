@@ -3,6 +3,8 @@
 #include <utility>
 #include <cmath>
 
+#include "multifloat.hpp"
+
 template <typename T>
 inline std::pair<T, T> twosum(T x, T y) {
     T s, x_eff, y_eff, d_x, d_y, e;
@@ -36,4 +38,28 @@ inline std::pair<T, T> twoprod(T x, T y) {
     e = std::fma(x, y, -p);
 
     return {p, e};
+}
+
+template <typename T, int size>
+inline MultiFloat<T, size> renorm_pass(MultiFloat<T, size> _x) {
+    MultiFloat<T, size> ret = _x;
+
+    for (int i = 0; i < size - 1; i += 2) {
+        std::tie(ret[i], ret[i+1]) = twosum(ret[i], ret[i+1]);
+    }
+
+    for (int i = 1; i < size - 1; i += 2) {
+        std::tie(ret[i], ret[i+1]) = twosum(ret[i], ret[i+1]);
+    }
+
+    return ret;
+}
+
+template <typename T, int size>
+inline MultiFloat<T, size> renormalize(MultiFloat<T, size> _x) {
+    while (true) {
+        MultiFloat<T, size> next = renorm_pass(_x);
+        if (next == _x) return _x;
+        _x = next;
+    }
 }
