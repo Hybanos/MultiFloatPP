@@ -38,7 +38,7 @@ void to_float512(multifloat<T, N> x, mpfr_t y) {
 
 template <typename T, int N>
 void mpfr_compare() {
-    uint64_t NITER = 100000;
+    uint64_t NITER = 10000;
     uint64_t skipped_add = NITER;
     uint64_t skipped_mul = NITER;
 

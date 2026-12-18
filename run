@@ -4,6 +4,8 @@ else
     GENERATOR="Unix Makefiles"
 fi
 
-cmake -B build -G "$GENERATOR" || exit
+cmake -B build -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release || exit
 cmake --build build --parallel || exit
+
 ./build/src/tests || exit
+./build/src/main || exit

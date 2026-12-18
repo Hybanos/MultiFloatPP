@@ -5,6 +5,11 @@
 
 #include "multifloat.hpp"
 
+namespace std {
+    template <typename T, int N>
+    constexpr bool isfinite(multifloat<T, N> x) { return x.isfinite(); }
+} // namespace std
+
 template <typename T>
 constexpr std::pair<T, T> twosum(T x, T y) {
     T s, x_eff, y_eff, d_x, d_y, e;

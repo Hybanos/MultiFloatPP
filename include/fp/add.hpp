@@ -111,3 +111,10 @@ constexpr multifloat<T, 4> multifloat<T, N>::operator+(multifloat<T, 4> _y) {
 
     return multifloat(x_0, y_0, x_1, y_1);
 }
+
+template <typename T, int N>
+constexpr multifloat<T, N> multifloat<T, N>::operator-() {
+    multifloat<T, N> out;
+    for (int i = 0; i < N; i++) out[i] = -_limbs[i];
+    return out;
+}

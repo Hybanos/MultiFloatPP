@@ -1,14 +1,19 @@
 include_directories(../include)
 
-add_executable(tests)
+set(executables tests main)
 
-target_sources(tests PRIVATE
-    tests.cpp
-)
+foreach(exec ${executables})
+    add_executable(${exec})
 
-target_compile_features(tests PRIVATE cxx_std_23)
-target_link_libraries(tests PRIVATE GTest::gtest_main PkgConfig::MPFR PkgConfig::GMP)
-target_compile_options(tests PRIVATE -g -march=native -ffp-contract=off -fopenmp)
+    target_sources(${exec} PRIVATE
+        ${exec}.cpp
+    )
+
+    target_compile_features(${exec} PRIVATE cxx_std_23)
+    target_link_libraries(${exec} PRIVATE GTest::gtest_main PkgConfig::MPFR PkgConfig::GMP)
+    target_compile_options(${exec} PRIVATE -g -march=native -ffp-contract=off -fopenmp)
+
+endforeach()
 
 include(GoogleTest)
 gtest_discover_tests(tests)
