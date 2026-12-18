@@ -2,30 +2,25 @@
 
 #include <tuple>
 
-template <typename T, int size>
-class MultiFloat {
+template <typename T, int N>
+class multifloat {
     private:
-        T _x[size];
+        T _limbs[N];
 
     public:
-        MultiFloat() {}
+        multifloat() {}
         template <typename... Args>
-        MultiFloat(Args... args) : _x{args...} {}
-        MultiFloat(std::array<T, size> arr) : _x{arr} {}
-        T& operator[](size_t i) { return _x[i]; }
+        multifloat(Args... args) : _limbs{args...} {}
+        multifloat(std::array<T, N> arr) : _limbs{arr} {}
+        T& operator[](size_t i) { return _limbs[i]; }
 
-        MultiFloat<T, 1> operator+(MultiFloat<T, 1> y);
-        MultiFloat<T, 2> operator+(MultiFloat<T, 2> y);
-        MultiFloat<T, 3> operator+(MultiFloat<T, 3> y);
-        MultiFloat<T, 4> operator+(MultiFloat<T, 4> y);
+        constexpr multifloat<T, 1> operator+(multifloat<T, 1> y);
+        constexpr multifloat<T, 2> operator+(multifloat<T, 2> y);
+        constexpr multifloat<T, 3> operator+(multifloat<T, 3> y);
+        constexpr multifloat<T, 4> operator+(multifloat<T, 4> y);
 
-        MultiFloat<T, 1> operator*(MultiFloat<T, 1> y);
-        MultiFloat<T, 2> operator*(MultiFloat<T, 2> y);
-        MultiFloat<T, 3> operator*(MultiFloat<T, 3> y);
-        MultiFloat<T, 4> operator*(MultiFloat<T, 4> y);
-
-        bool operator==(MultiFloat<T, 1> y);
-        bool operator==(MultiFloat<T, 2> y);
-        bool operator==(MultiFloat<T, 3> y);
-        bool operator==(MultiFloat<T, 4> y);
+        constexpr multifloat<T, 1> operator*(multifloat<T, 1> y);
+        constexpr multifloat<T, 2> operator*(multifloat<T, 2> y);
+        constexpr multifloat<T, 3> operator*(multifloat<T, 3> y);
+        constexpr multifloat<T, 4> operator*(multifloat<T, 4> y);
 };

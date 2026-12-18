@@ -6,7 +6,7 @@
 #include "multifloat.hpp"
 
 template <typename T>
-inline std::pair<T, T> twosum(T x, T y) {
+constexpr std::pair<T, T> twosum(T x, T y) {
     T s, x_eff, y_eff, d_x, d_y, e;
 
     s = x + y;
@@ -21,7 +21,7 @@ inline std::pair<T, T> twosum(T x, T y) {
 }
 
 template <typename T>
-inline std::pair<T, T> fasttwosum(T x, T y) {
+constexpr std::pair<T, T> fasttwosum(T x, T y) {
     T s, y_eff, e;
 
     s = x + y;
@@ -33,7 +33,7 @@ inline std::pair<T, T> fasttwosum(T x, T y) {
 }
 
 template <typename T>
-inline std::pair<T, T> twoprod(T x, T y) {
+constexpr std::pair<T, T> twoprod(T x, T y) {
     T p, e;
 
     p = x * y;
@@ -42,37 +42,37 @@ inline std::pair<T, T> twoprod(T x, T y) {
     return {p, e};
 }
 
-template <typename T, int size>
-inline MultiFloat<T, size> renorm_pass(MultiFloat<T, size> _x) {
-    MultiFloat<T, size> ret = _x;
+template <typename T, int N>
+constexpr multifloat<T, N> renorm_pass(multifloat<T, N> _limbs) {
+    multifloat<T, N> ret = _limbs;
 
-    for (int i = 0; i < size - 1; i += 2) {
+    for (int i = 0; i < N - 1; i += 2) {
         std::tie(ret[i], ret[i+1]) = twosum(ret[i], ret[i+1]);
     }
 
-    for (int i = 1; i < size - 1; i += 2) {
+    for (int i = 1; i < N - 1; i += 2) {
         std::tie(ret[i], ret[i+1]) = twosum(ret[i], ret[i+1]);
     }
 
     return ret;
 }
 
-template <typename T, int size>
-inline MultiFloat<T, size> renormalize(MultiFloat<T, size> _x) {
+template <typename T, int N>
+constexpr multifloat<T, N> renormalize(multifloat<T, N> _limbs) {
     T total = 0;
-    for (int i = size - 1; i >= 0; i--) total += _x[i];
+    for (int i = N - 1; i >= 0; i--) total += _limbs[i];
     if (!std::isfinite(total)) {
-        MultiFloat<T, size> out;
-        for (int i = 0; i < size; i++) out[i] = total;
+        multifloat<T, N> out;
+        for (int i = 0; i < N; i++) out[i] = total;
         return out;
     }
     while (true) {
-        MultiFloat<T, size> next = renorm_pass(_x);
+        multifloat<T, N> next = renorm_pass(_limbs);
         // NaN limbs never compare equal, so also stop when a limb went non-finite
         // (partial overflow inside a pass even though `total` was finite)
         bool finite = true;
-        for (int i = 0; i < size; i++) if (!std::isfinite(next[i])) finite = false;
-        if (next == _x || !finite) return next;
-        _x = next;
+        for (int i = 0; i < N; i++) if (!std::isfinite(next[i])) finite = false;
+        if (next == _limbs || !finite) return next;
+        _limbs = next;
     }
 }

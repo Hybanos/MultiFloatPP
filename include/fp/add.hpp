@@ -4,16 +4,16 @@
 
 #include "base.hpp"
 
-template <typename T, int size>
-inline MultiFloat<T, 1> MultiFloat<T, size>::operator+(MultiFloat<T, 1> _y) {
-    return MultiFloat(_x[0] + _y[0]);
+template <typename T, int N>
+constexpr multifloat<T, 1> multifloat<T, N>::operator+(multifloat<T, 1> _y) {
+    return multifloat(_limbs[0] + _y[0]);
 }
 
-template <typename T, int size>
-inline MultiFloat<T, 2> MultiFloat<T, size>::operator+(MultiFloat<T, 2> _y) {
+template <typename T, int N>
+constexpr multifloat<T, 2> multifloat<T, N>::operator+(multifloat<T, 2> _y) {
 
-    T x_0 = _x[0];
-    T x_1 = _x[1];
+    T x_0 = _limbs[0];
+    T x_1 = _limbs[1];
     T y_0 = _y[0];
     T y_1 = _y[1];
 
@@ -25,15 +25,15 @@ inline MultiFloat<T, 2> MultiFloat<T, size>::operator+(MultiFloat<T, 2> _y) {
 
     std::tie(x_0, y_0) = fasttwosum(x_0, y_0);
 
-    return MultiFloat(x_0, y_0);
+    return multifloat(x_0, y_0);
 }
 
-template <typename T, int size>
-inline MultiFloat<T, 3> MultiFloat<T, size>::operator+(MultiFloat<T, 3> _y) {
+template <typename T, int N>
+constexpr multifloat<T, 3> multifloat<T, N>::operator+(multifloat<T, 3> _y) {
 
-    T x_0 = _x[0];
-    T x_1 = _x[1];
-    T x_2 = _x[2];
+    T x_0 = _limbs[0];
+    T x_1 = _limbs[1];
+    T x_2 = _limbs[2];
     T y_0 = _y[0];
     T y_1 = _y[1];
     T y_2 = _y[2];
@@ -58,16 +58,16 @@ inline MultiFloat<T, 3> MultiFloat<T, size>::operator+(MultiFloat<T, 3> _y) {
     std::tie(x_0, y_0) = fasttwosum(x_0, y_0);
     std::tie(y_0, x_1) = fasttwosum(y_0, x_1);
 
-    return MultiFloat(x_0, y_0, x_1);
+    return multifloat(x_0, y_0, x_1);
 }
 
-template <typename T, int size>
-inline MultiFloat<T, 4> MultiFloat<T, size>::operator+(MultiFloat<T, 4> _y) {
+template <typename T, int N>
+constexpr multifloat<T, 4> multifloat<T, N>::operator+(multifloat<T, 4> _y) {
 
-    T x_0 = _x[0];
-    T x_1 = _x[1];
-    T x_2 = _x[2];
-    T x_3 = _x[3];
+    T x_0 = _limbs[0];
+    T x_1 = _limbs[1];
+    T x_2 = _limbs[2];
+    T x_3 = _limbs[3];
     T y_0 = _y[0];
     T y_1 = _y[1];
     T y_2 = _y[2];
@@ -109,5 +109,5 @@ inline MultiFloat<T, 4> MultiFloat<T, size>::operator+(MultiFloat<T, 4> _y) {
     std::tie(y_0, x_1) = fasttwosum(y_0, x_1);
     std::tie(x_1, y_1) = fasttwosum(x_1, y_1);
 
-    return MultiFloat(x_0, y_0, x_1, y_1);
+    return multifloat(x_0, y_0, x_1, y_1);
 }

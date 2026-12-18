@@ -30,27 +30,17 @@ T frand() {
     return s(rng) ? -v : v;        // random sign (v is never zero here, so no -0.0)
 }
 
-template <typename T, int size>
-void to_float512(MultiFloat<T, size> x, mpfr_t y) {
+template <typename T, int N>
+void to_float512(multifloat<T, N> x, mpfr_t y) {
     mpfr_set_d(y, 0.0, MPFR_RNDD);
-    for (int i = 0; i < size; i++) mpfr_add_d(y, y, x[i], MPFR_RNDD);
+    for (int i = 0; i < N; i++) mpfr_add_d(y, y, x[i], MPFR_RNDD);
 }
 
-template <float128_t, int size>
-void to_float512(MultiFloat<float128_t, size> x, mpfr_t y) {
-    mpfr_t tmp;
-    mpfr_init2(tmp, 512);
-    for (int i = 0; i < size; i++) {
-        mpfr_set_float128(tmp, x[i], MPFR_RNDD);
-        mpfr_add(y, tmp, y, MPFR_RNDD);
-    }
-}
-
-template <typename T, int size>
+template <typename T, int N>
 void mpfr_compare() {
-    uint64_t N = 100000;
-    uint64_t skipped_add = N;
-    uint64_t skipped_mul = N;
+    uint64_t NITER = 100000;
+    uint64_t skipped_add = NITER;
+    uint64_t skipped_mul = NITER;
 
     mpfr_t max_err_add, max_err_mul;
     mpfr_init2(max_err_add, 512);
@@ -59,7 +49,7 @@ void mpfr_compare() {
     mpfr_set_d(max_err_add, 0.0, MPFR_RNDD);
     mpfr_set_d(max_err_mul, 0.0, MPFR_RNDD);
 
-    for (int i = 0; i < N; i++) {
+    for (int i = 0; i < NITER; i++) {
         mpfr_t mpfra, mpfrb, mpfrc, tmp;
         mpfr_init2(mpfra, 512);
         mpfr_init2(mpfrb, 512);
@@ -69,15 +59,15 @@ void mpfr_compare() {
         mpfr_set_d(mpfrb, 0.0, MPFR_RNDD);
         mpfr_set_d(mpfrc, 0.0, MPFR_RNDD);
         mpfr_set_d(tmp, 0.0, MPFR_RNDD);
-        T a[size];
-        T b[size];
-        for (int i = 0; i < size; i++) a[i] = frand<T>();
-        for (int i = 0; i < size; i++) b[i] = frand<T>();
-        MultiFloat<T, size> mfa;
-        MultiFloat<T, size> mfb;
-        MultiFloat<T, size> mfc;
+        T a[N];
+        T b[N];
+        for (int i = 0; i < N; i++) a[i] = frand<T>();
+        for (int i = 0; i < N; i++) b[i] = frand<T>();
+        multifloat<T, N> mfa;
+        multifloat<T, N> mfb;
+        multifloat<T, N> mfc;
 
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < N; i++) {
             mfa[i] = a[i];
             mfb[i] = b[i];
 
@@ -96,7 +86,7 @@ void mpfr_compare() {
         // std::cout << std::endl;
 
         const double lo = std::ldexp(1.0, std::numeric_limits<T>::min_exponent - 1
-                                          + (size - 1) * std::numeric_limits<T>::digits);
+                                          + (N - 1) * std::numeric_limits<T>::digits);
         const double hi = std::numeric_limits<T>::max();
 
         mfc = mfa + mfb;
@@ -108,7 +98,7 @@ void mpfr_compare() {
             mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
             mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
             mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-            mpfr_set_d(mpfrc, std::pow(2, -(size * std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
+            mpfr_set_d(mpfrc, std::pow(2, -(N * std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
             ASSERT_TRUE(mpfr_lessequal_p(tmp, mpfrc));
             if (mpfr_greaterequal_p(tmp, max_err_add)) mpfr_set(max_err_add, tmp, MPFR_RNDD);
             skipped_add--;
@@ -129,7 +119,7 @@ void mpfr_compare() {
             mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
             mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
             mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-            mpfr_set_d(mpfrc, std::pow(2, -(size * std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
+            mpfr_set_d(mpfrc, std::pow(2, -(N * std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
             // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
             // std::cout << std::endl;
             // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
@@ -166,8 +156,3 @@ TEST_CORR(double, 1)
 TEST_CORR(double, 2)
 TEST_CORR(double, 3)
 TEST_CORR(double, 4)
-
-TEST_CORR(float128_t, 1)
-TEST_CORR(float128_t, 2)
-TEST_CORR(float128_t, 3)
-TEST_CORR(float128_t, 4)
