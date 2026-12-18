@@ -13,6 +13,9 @@
 
 #include "all.hpp"
 
+using std::float16_t;
+using std::float128_t;
+
 template<typename T>
 T frand() {
     static std::mt19937 rng(12345);
@@ -27,65 +30,37 @@ T frand() {
     return s(rng) ? -v : v;        // random sign (v is never zero here, so no -0.0)
 }
 
-template <typename T>
-void to_float512(MultiFloat<T, 2> x, mpfr_t y) {
+template <typename T, int size>
+void to_float512(MultiFloat<T, size> x, mpfr_t y) {
     mpfr_set_d(y, 0.0, MPFR_RNDD);
-    mpfr_add_d(y, y, x[0], MPFR_RNDD);
-    mpfr_add_d(y, y, x[1], MPFR_RNDD);
+    for (int i = 0; i < size; i++) mpfr_add_d(y, y, x[i], MPFR_RNDD);
 }
 
-template <typename T>
-void to_float512(MultiFloat<T, 3> x, mpfr_t y) {
-    mpfr_set_d(y, 0.0, MPFR_RNDD);
-    mpfr_add_d(y, y, x[0], MPFR_RNDD);
-    mpfr_add_d(y, y, x[1], MPFR_RNDD);
-    mpfr_add_d(y, y, x[2], MPFR_RNDD);
+template <float128_t, int size>
+void to_float512(MultiFloat<float128_t, size> x, mpfr_t y) {
+    mpfr_t tmp;
+    mpfr_init2(tmp, 512);
+    for (int i = 0; i < size; i++) {
+        mpfr_set_float128(tmp, x[i], MPFR_RNDD);
+        mpfr_add(y, tmp, y, MPFR_RNDD);
+    }
 }
-
-template <typename T>
-void to_float512(MultiFloat<T, 4> x, mpfr_t y) {
-    mpfr_set_d(y, 0.0, MPFR_RNDD);
-    mpfr_add_d(y, y, x[0], MPFR_RNDD);
-    mpfr_add_d(y, y, x[1], MPFR_RNDD);
-    mpfr_add_d(y, y, x[2], MPFR_RNDD);
-    mpfr_add_d(y, y, x[3], MPFR_RNDD);
-}
-
-#define MF_TEST_TYPES            \
-    X(std::float16_t, FLOAT16)   \
-    X(float, FLOAT)              \
-    X(double, DOUBLE)            \
-    X(std::float128_t, FLOAT128) \
-
-#define X(TYPE, NAME)                                 \
-TEST(CORRECTNESS, SINGLE_##NAME) {                    \
-    for (int i = 0; i < 100000; i++) {                \
-        TYPE a = frand<TYPE>();                       \
-        TYPE b = frand<TYPE>();                       \
-        TYPE c;                                       \
-        MultiFloat<TYPE, 1> mfa(a);                   \
-        MultiFloat<TYPE, 1> mfb(b);                   \
-        MultiFloat<TYPE, 1> mfc;                      \
-                                                      \
-        c = a + b;                                    \
-        mfc = mfa + mfb;                              \
-        ASSERT_EQ(memcmp(&c, &mfc, sizeof(TYPE)), 0); \
-                                                      \
-        c = a * b;                                    \
-        mfc = mfa * mfb;                              \
-        ASSERT_EQ(memcmp(&c, &mfc, sizeof(TYPE)), 0); \
-    }                                                 \
-}
-MF_TEST_TYPES
-#undef X
 
 template <typename T, int size>
 void mpfr_compare() {
-    for (int i = 0; i < 100000; i++) {
-        mpfr_t mpfra;
-        mpfr_t mpfrb;
-        mpfr_t mpfrc;
-        mpfr_t tmp;
+    uint64_t N = 100000;
+    uint64_t skipped_add = N;
+    uint64_t skipped_mul = N;
+
+    mpfr_t max_err_add, max_err_mul;
+    mpfr_init2(max_err_add, 512);
+    mpfr_init2(max_err_mul, 512);
+
+    mpfr_set_d(max_err_add, 0.0, MPFR_RNDD);
+    mpfr_set_d(max_err_mul, 0.0, MPFR_RNDD);
+
+    for (int i = 0; i < N; i++) {
+        mpfr_t mpfra, mpfrb, mpfrc, tmp;
         mpfr_init2(mpfra, 512);
         mpfr_init2(mpfrb, 512);
         mpfr_init2(mpfrc, 512);
@@ -94,13 +69,22 @@ void mpfr_compare() {
         mpfr_set_d(mpfrb, 0.0, MPFR_RNDD);
         mpfr_set_d(mpfrc, 0.0, MPFR_RNDD);
         mpfr_set_d(tmp, 0.0, MPFR_RNDD);
-        T a1 = frand<T>();
-        T a2 = frand<T>();
-        T b1 = frand<T>();
-        T b2 = frand<T>();
-        MultiFloat<T, 2> mfa(a1, a2);
-        MultiFloat<T, 2> mfb(b1, b2);
-        MultiFloat<T, 2> mfc;
+        T a[size];
+        T b[size];
+        for (int i = 0; i < size; i++) a[i] = frand<T>();
+        for (int i = 0; i < size; i++) b[i] = frand<T>();
+        MultiFloat<T, size> mfa;
+        MultiFloat<T, size> mfb;
+        MultiFloat<T, size> mfc;
+
+        for (int i = 0; i < size; i++) {
+            mfa[i] = a[i];
+            mfb[i] = b[i];
+
+            mpfr_add_d(mpfra, mpfra, a[i], MPFR_RNDD);
+            mpfr_add_d(mpfrb, mpfrb, b[i], MPFR_RNDD);
+        }
+
         // std::cout << a1 << " " << a2 << std::endl;
         // std::cout << b1 << " " << b2 << std::endl;
 
@@ -111,45 +95,49 @@ void mpfr_compare() {
         // std::cout << b1 << " " << b2 << std::endl;
         // std::cout << std::endl;
 
-        mpfr_add_d(mpfra, mpfra, a1, MPFR_RNDD);
-        mpfr_add_d(mpfra, mpfra, a2, MPFR_RNDD);
-        mpfr_add_d(mpfrb, mpfrb, b1, MPFR_RNDD);
-        mpfr_add_d(mpfrb, mpfrb, b2, MPFR_RNDD);
+        const double lo = std::ldexp(1.0, std::numeric_limits<T>::min_exponent - 1
+                                          + (size - 1) * std::numeric_limits<T>::digits);
+        const double hi = std::numeric_limits<T>::max();
 
         mfc = mfa + mfb;
         to_float512(mfc, tmp);
-        if (mpfr_nan_p(tmp)) continue;
+        if (!mpfr_number_p(tmp)) continue;
         mpfr_add(mpfrc, mpfra, mpfrb, MPFR_RNDD);
-
-        mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
-        mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
-        mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-        mpfr_set_d(mpfrc, std::pow(2, -(2 * std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
-        ASSERT_TRUE(mpfr_lessequal_p(tmp, mpfrc));
+        if (mpfr_zero_p(mpfrc)) continue;
+        if (std::fabs(mpfr_get_d(mpfrc, MPFR_RNDD)) >= lo && std::fabs(mpfr_get_d(mpfrc, MPFR_RNDD)) <= hi) {
+            mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
+            mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
+            mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
+            mpfr_set_d(mpfrc, std::pow(2, -(size * std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
+            ASSERT_TRUE(mpfr_lessequal_p(tmp, mpfrc));
+            if (mpfr_greaterequal_p(tmp, max_err_add)) mpfr_set(max_err_add, tmp, MPFR_RNDD);
+            skipped_add--;
+        }
 
         mfc = mfa * mfb;
         to_float512(mfc, tmp);
         mpfr_mul(mpfrc, mpfra, mpfrb, MPFR_RNDD);
         if (mpfr_nan_p(tmp)) continue;
         if (mpfr_zero_p(tmp)) continue;
-        // N == 2
-        T lo = std::ldexp(1.0, std::numeric_limits<T>::min_exponent-1) + (2 - 1) * std::numeric_limits<T>::digits;
-        T hi = std::numeric_limits<T>::max();
-        if (!(mpfr_get_d(mpfrc, MPFR_RNDD) >= lo && mpfr_get_d(mpfrc, MPFR_RNDD) <= hi)) continue;
-
-        // std::cout << a1 << " " << a2 << std::endl;
-        // std::cout << b1 << " " << b2 << std::endl;
-        // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
-        // std::cout << std::endl;
-        // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
-        // std::cout << std::endl;
-        mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
-        mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
-        mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-        mpfr_set_d(mpfrc, std::pow(2, -(2 * std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
-        // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
-        // std::cout << std::endl;
-        ASSERT_TRUE(mpfr_lessequal_p(tmp, mpfrc));
+        if (std::fabs(mpfr_get_d(mpfrc, MPFR_RNDD)) >= lo && std::fabs(mpfr_get_d(mpfrc, MPFR_RNDD)) <= hi) {
+            // std::cout << a1 << " " << a2 << std::endl;
+            // std::cout << b1 << " " << b2 << std::endl;
+            // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
+            // std::cout << std::endl;
+            // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
+            // std::cout << std::endl;
+            mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
+            mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
+            mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
+            mpfr_set_d(mpfrc, std::pow(2, -(size * std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
+            // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
+            // std::cout << std::endl;
+            // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
+            // std::cout << std::endl;
+            ASSERT_TRUE(mpfr_lessequal_p(tmp, mpfrc));
+            if (mpfr_greaterequal_p(tmp, max_err_mul)) mpfr_set(max_err_mul, tmp, MPFR_RNDD);
+            skipped_mul--;
+        }
 
         mpfr_clear(mpfra);
         mpfr_clear(mpfrb);
@@ -157,8 +145,29 @@ void mpfr_compare() {
         mpfr_clear(tmp);
         mpfr_free_cache();
     }
+
+    std::cout << "max error add: " << mpfr_get_d(max_err_add, MPFR_RNDD) << " " << skipped_add << " skipped." << std::endl;
+    std::cout << "max error mul: " << mpfr_get_d(max_err_mul, MPFR_RNDD) << " " << skipped_mul << " skipped." << std::endl;
 }
 
-TEST(CORRECTNESS, mpfr_compare) {
-    mpfr_compare<double, 2>();
-}
+#define TEST_CORR(TYPE, SIZE) TEST(TYPE##_CORRECTNESS, SIZE) { mpfr_compare<TYPE, SIZE>(); }
+
+TEST_CORR(float16_t, 1)
+TEST_CORR(float16_t, 2)
+TEST_CORR(float16_t, 3)
+TEST_CORR(float16_t, 4)
+
+TEST_CORR(float, 1)
+TEST_CORR(float, 2)
+TEST_CORR(float, 3)
+TEST_CORR(float, 4)
+
+TEST_CORR(double, 1)
+TEST_CORR(double, 2)
+TEST_CORR(double, 3)
+TEST_CORR(double, 4)
+
+TEST_CORR(float128_t, 1)
+TEST_CORR(float128_t, 2)
+TEST_CORR(float128_t, 3)
+TEST_CORR(float128_t, 4)

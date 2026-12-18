@@ -10,6 +10,7 @@ inline std::pair<T, T> twosum(T x, T y) {
     T s, x_eff, y_eff, d_x, d_y, e;
 
     s = x + y;
+    if (!std::isfinite(s)) return {s, T(0)};
     x_eff = s - y;
     y_eff = s - x_eff;
     d_x = x - x_eff;
@@ -24,6 +25,7 @@ inline std::pair<T, T> fasttwosum(T x, T y) {
     T s, y_eff, e;
 
     s = x + y;
+    if (!std::isfinite(s)) return {s, T(0)};
     y_eff = s - x;
     e = y - y_eff;
 
@@ -66,7 +68,11 @@ inline MultiFloat<T, size> renormalize(MultiFloat<T, size> _x) {
     }
     while (true) {
         MultiFloat<T, size> next = renorm_pass(_x);
-        if (next == _x) return _x;
+        // NaN limbs never compare equal, so also stop when a limb went non-finite
+        // (partial overflow inside a pass even though `total` was finite)
+        bool finite = true;
+        for (int i = 0; i < size; i++) if (!std::isfinite(next[i])) finite = false;
+        if (next == _x || !finite) return next;
         _x = next;
     }
 }
