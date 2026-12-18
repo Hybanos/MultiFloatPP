@@ -57,6 +57,13 @@ inline MultiFloat<T, size> renorm_pass(MultiFloat<T, size> _x) {
 
 template <typename T, int size>
 inline MultiFloat<T, size> renormalize(MultiFloat<T, size> _x) {
+    T total = 0;
+    for (int i = size - 1; i >= 0; i--) total += _x[i];
+    if (!std::isfinite(total)) {
+        MultiFloat<T, size> out;
+        for (int i = 0; i < size; i++) out[i] = total;
+        return out;
+    }
     while (true) {
         MultiFloat<T, size> next = renorm_pass(_x);
         if (next == _x) return _x;
