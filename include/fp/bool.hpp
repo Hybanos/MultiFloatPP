@@ -30,6 +30,6 @@ constexpr bool multifloat<T, N>::operator==(multifloat<T, 4> _y) {
 
 template <typename T, int N>
 constexpr bool multifloat<T, N>::isfinite() {
-    for (int i = 0; i < N; i++) if (!isfinite(_limbs[i])) return false; 
+    for (int i = 0; i < N; i++) if (!std::isfinite(_limbs[i])) return false; 
     return true;
 }

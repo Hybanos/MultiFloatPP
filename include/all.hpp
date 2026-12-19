@@ -5,4 +5,4 @@
 #include "fp/add.hpp"
 #include "fp/mul.hpp"
 #include "fp/bool.hpp"
-// #include "fp/fma.hpp"
+#include "fp/rand.hpp"
