@@ -1,6 +1,6 @@
 include_directories(../include)
 
-set(executables tests main)
+set(executables tests main bench)
 
 foreach(exec ${executables})
     add_executable(${exec})

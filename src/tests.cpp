@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <string.h>
 
+#define MPFR_WANT_FLOAT128
 #include <gtest/gtest.h>
 #include <gmp.h>
 #include <mpfr.h>
@@ -16,12 +17,14 @@
 using std::float16_t;
 using std::float128_t;
 
+#define MPFR_BITS 1024
+
 template <typename T, int N, int M>
 void to_float512(multifloat<multifloat<T, N>, M> x, mpfr_t y) {
     mpfr_set_d(y, 0.0, MPFR_RNDD);
     for (int i = 0; i < M; i++) {
         mpfr_t tmp;
-        mpfr_init2(tmp, 512);
+        mpfr_init2(tmp, MPFR_BITS);
         to_float512(x[i], tmp);
         mpfr_add(y, y, tmp, MPFR_RNDD); 
     }
@@ -30,12 +33,18 @@ void to_float512(multifloat<multifloat<T, N>, M> x, mpfr_t y) {
 template <typename T, int N>
 void to_float512(multifloat<T, N> x, mpfr_t y) {
     mpfr_set_d(y, 0.0, MPFR_RNDD);
-    for (int i = 0; i < N; i++) mpfr_add_d(y, y, x[i], MPFR_RNDD);
+    mpfr_t tmp;
+    mpfr_init2(tmp, MPFR_BITS);
+    for (int i = 0; i < N; i++) {
+        mpfr_set_float128(tmp, x[i], MPFR_RNDD);
+        mpfr_add(y, y, tmp, MPFR_RNDD);
+    }
+    mpfr_clear(tmp);
 }
 
-void to_float512(double x, mpfr_t y) {
+void to_float512(float128_t x, mpfr_t y) {
     mpfr_set_d(y, 0.0, MPFR_RNDD);
-    mpfr_add_d(y, y, x, MPFR_RNDD);
+    mpfr_set_float128(y, (mpfr_float128) x, MPFR_RNDD);
 }
 
 template <typename T, int N>
@@ -45,20 +54,20 @@ void mpfr_compare() {
     uint64_t skipped_mul = NITER;
 
     mpfr_t max_err_add, max_err_mul;
-    mpfr_init2(max_err_add, 512);
-    mpfr_init2(max_err_mul, 512);
+    mpfr_init2(max_err_add, MPFR_BITS);
+    mpfr_init2(max_err_mul, MPFR_BITS);
 
     mpfr_set_d(max_err_add, 0.0, MPFR_RNDD);
     mpfr_set_d(max_err_mul, 0.0, MPFR_RNDD);
 
     mpfr_t mpfra, mpfrb, mpfrc, mpfrc_abs, tmp, hi, lo;
-    mpfr_init2(mpfra, 512);
-    mpfr_init2(mpfrb, 512);
-    mpfr_init2(mpfrc, 512);
-    mpfr_init2(mpfrc_abs, 512);
-    mpfr_init2(tmp, 512);
-    mpfr_init2(lo, 512);
-    mpfr_init2(hi, 512);
+    mpfr_init2(mpfra, MPFR_BITS);
+    mpfr_init2(mpfrb, MPFR_BITS);
+    mpfr_init2(mpfrc, MPFR_BITS);
+    mpfr_init2(mpfrc_abs, MPFR_BITS);
+    mpfr_init2(tmp, MPFR_BITS);
+    mpfr_init2(lo, MPFR_BITS);
+    mpfr_init2(hi, MPFR_BITS);
 
     for (int i = 0; i < NITER; i++) {
         mpfr_set_d(mpfra, 0.0, MPFR_RNDD);
@@ -111,7 +120,7 @@ void mpfr_compare() {
             mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
             mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
             mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-            mpfr_set_d(mpfrc, std::pow(2, -(std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
+            mpfr_set_float128(mpfrc, std::pow(2, -(std::numeric_limits<T>::digits - 1)), MPFR_RNDD);
             // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
             // std::cout << std::endl;
             // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
@@ -135,7 +144,7 @@ void mpfr_compare() {
             mpfr_sub(tmp, mpfrc, tmp, MPFR_RNDD);
             mpfr_abs(mpfrc, mpfrc, MPFR_RNDD);
             mpfr_div(tmp, tmp, mpfrc, MPFR_RNDD);
-            mpfr_set_d(mpfrc, std::pow(2, -(std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
+            mpfr_set_float128(mpfrc, std::pow(2, -(std::numeric_limits<T>::digits - 3)), MPFR_RNDD);
             // mpfr_out_str(stdout, 10, 0, mpfrc, MPFR_RNDD);
             // std::cout << std::endl;
             // mpfr_out_str(stdout, 10, 0, tmp, MPFR_RNDD);
@@ -156,8 +165,16 @@ void mpfr_compare() {
     mpfr_clear(hi);
     mpfr_free_cache();
 
-    std::cout << "max error add: " << mpfr_get_d(max_err_add, MPFR_RNDD) << " " << skipped_add << " skipped." << std::endl;
-    std::cout << "max error mul: " << mpfr_get_d(max_err_mul, MPFR_RNDD) << " " << skipped_mul << " skipped." << std::endl;
+    // std::cout << "max error add: " << mpfr_get_d(max_err_add, MPFR_RNDD) << " " << skipped_add << " skipped." << std::endl;
+    // std::cout << "max error mul: " << mpfr_get_d(max_err_mul, MPFR_RNDD) << " " << skipped_mul << " skipped." << std::endl;
+
+    std::cout << "max error add: ";
+    mpfr_out_str(stdout, 10, 8, max_err_add, MPFR_RNDD);
+    std::cout << " " << skipped_add << " skipped." << std::endl;
+
+    std::cout << "max error mul: ";
+    mpfr_out_str(stdout, 10, 8, max_err_mul, MPFR_RNDD);
+    std::cout << " " << skipped_mul << " skipped." << std::endl;
 }
 
 #define TEST_CORR(TYPE, SIZE) TEST(TYPE##_CORRECTNESS, SIZE) { mpfr_compare<TYPE, SIZE>(); }
@@ -176,5 +193,15 @@ TEST_CORR(double, 1)
 TEST_CORR(double, 2)
 TEST_CORR(double, 3)
 TEST_CORR(double, 4)
+
+TEST(LONG_DOUBLE_CORRECTNESS, 1) { mpfr_compare<long double, 1>(); }
+TEST(LONG_DOUBLE_CORRECTNESS, 2) { mpfr_compare<long double, 2>(); }
+TEST(LONG_DOUBLE_CORRECTNESS, 3) { mpfr_compare<long double, 3>(); }
+TEST(LONG_DOUBLE_CORRECTNESS, 4) { mpfr_compare<long double, 4>(); }
+
+TEST_CORR(float128_t, 1)
+TEST_CORR(float128_t, 2)
+TEST_CORR(float128_t, 3)
+TEST_CORR(float128_t, 4)
 
 // TEST(weirdo_CORECTNESS, 2) { mpfr_compare<multifloat<double, 2>,  2>(); }
