@@ -8,4 +8,6 @@ cmake -B build -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release || exit
 cmake --build build --parallel || exit
 
 ./build/src/tests || exit
-./build/src/bench 1 || exit
+taskset -c 2 ./build/src/bench 1 | tee bench.txt || exit
+
+python3 scripts/bench.py

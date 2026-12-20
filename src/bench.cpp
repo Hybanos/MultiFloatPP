@@ -10,6 +10,15 @@
 double in;
 double out;
 
+template <typename T>
+int bitsize() { 
+         if constexpr (std::is_same_v<T, std::float16_t>) return 16;
+    else if constexpr (std::is_same_v<T, float>) return 32;
+    else if constexpr (std::is_same_v<T, double>) return 64;
+    else if constexpr (std::is_same_v<T, long double>) return 80;
+    else if constexpr (std::is_same_v<T, std::float128_t>) return 128;
+}
+
 void stats(std::vector<double> &vals) {
     double avg;
     double min = 999999;
@@ -36,16 +45,19 @@ void bench_add() {
     T b = in;
     std::vector<double> vals(RUNS);
 
-    for (int j = 0; j < RUNS; j++) {
+    for (int i = 0; i < N; i++) a *= b;
+    for (int i = 0; i < RUNS; i++) {
         auto t1 = rdtsc();
-        for (int i = 0; i < N; i++) {
-            a += b; a += b; a += b;
-            a += b; a += b; a += b;
-            a += b; a += b; a += b;
+        for (int j = 0; j < N; j++) {
+            a += b; a += b; a += b; a += b; a += b;
+            a += b; a += b; a += b; a += b; a += b;
+            a += b; a += b; a += b; a += b; a += b;
+            a += b; a += b; a += b; a += b; a += b;
+            a += b; a += b; a += b; a += b; a += b;
         }
         auto t2 = rdtsc();
         
-        vals[j] = (double) (t2 - t1) / (N * 9);
+        vals[i] = (double) (t2 - t1) / (N * 25);
     }
 
     stats(vals);
@@ -59,16 +71,19 @@ void bench_mul() {
     T b = in;
     std::vector<double> vals(RUNS);
 
-    for (int j = 0; j < RUNS; j++) {
+    for (int i = 0; i < N; i++) a *= b;
+    for (int i = 0; i < RUNS; i++) {
         auto t1 = rdtsc();
-        for (int i = 0; i < N; i++) {
-            a *= b; a *= b; a *= b;
-            a *= b; a *= b; a *= b;
-            a *= b; a *= b; a *= b;
+        for (int j = 0; j < N; j++) {
+            a *= b; a *= b; a *= b; a *= b; a *= b;
+            a *= b; a *= b; a *= b; a *= b; a *= b;
+            a *= b; a *= b; a *= b; a *= b; a *= b;
+            a *= b; a *= b; a *= b; a *= b; a *= b;
+            a *= b; a *= b; a *= b; a *= b; a *= b;
         }
         auto t2 = rdtsc();
         
-        vals[j] = (double) (t2 - t1) / (N * 9);
+        vals[i] = (double) (t2 - t1) / (N * 25);
     }
 
     stats(vals);
@@ -78,16 +93,16 @@ void bench_mul() {
 
 template <typename T>
 void runbench() {
-    std::cout << "ADD" << " FP" << sizeof(T) * 8 << "   "; bench_add<T>();
-    std::cout << "ADD" << " FP" << sizeof(T) * 8 << "x1 "; bench_add<multifloat<T, 1>>();
-    std::cout << "ADD" << " FP" << sizeof(T) * 8 << "x2 "; bench_add<multifloat<T, 2>>();
-    std::cout << "ADD" << " FP" << sizeof(T) * 8 << "x3 "; bench_add<multifloat<T, 3>>();
-    std::cout << "ADD" << " FP" << sizeof(T) * 8 << "x4 "; bench_add<multifloat<T, 4>>();
-    std::cout << "MUL" << " FP" << sizeof(T) * 8 << "   "; bench_mul<T>();
-    std::cout << "MUL" << " FP" << sizeof(T) * 8 << "x1 "; bench_mul<multifloat<T, 1>>();
-    std::cout << "MUL" << " FP" << sizeof(T) * 8 << "x2 "; bench_mul<multifloat<T, 2>>();
-    std::cout << "MUL" << " FP" << sizeof(T) * 8 << "x3 "; bench_mul<multifloat<T, 3>>();
-    std::cout << "MUL" << " FP" << sizeof(T) * 8 << "x4 "; bench_mul<multifloat<T, 4>>();
+    std::cout << "ADD" << " FP" << bitsize<T>() << "   "; bench_add<T>();
+    std::cout << "ADD" << " FP" << bitsize<T>() << "x1 "; bench_add<multifloat<T, 1>>();
+    std::cout << "ADD" << " FP" << bitsize<T>() << "x2 "; bench_add<multifloat<T, 2>>();
+    std::cout << "ADD" << " FP" << bitsize<T>() << "x3 "; bench_add<multifloat<T, 3>>();
+    std::cout << "ADD" << " FP" << bitsize<T>() << "x4 "; bench_add<multifloat<T, 4>>();
+    std::cout << "MUL" << " FP" << bitsize<T>() << "   "; bench_mul<T>();
+    std::cout << "MUL" << " FP" << bitsize<T>() << "x1 "; bench_mul<multifloat<T, 1>>();
+    std::cout << "MUL" << " FP" << bitsize<T>() << "x2 "; bench_mul<multifloat<T, 2>>();
+    std::cout << "MUL" << " FP" << bitsize<T>() << "x3 "; bench_mul<multifloat<T, 3>>();
+    std::cout << "MUL" << " FP" << bitsize<T>() << "x4 "; bench_mul<multifloat<T, 4>>();
     std::cout << std::endl;
 }
 
@@ -96,10 +111,10 @@ int main(int argc, char* argv[]) {
     in = std::stod(argv[1]);
 
     std::cout << "WARMUP" << std::endl;
-    bench_add<multifloat<double, 4>>();
-    bench_add<multifloat<double, 4>>();
-    bench_add<multifloat<double, 4>>();
-    bench_add<multifloat<double, 4>>();
+    bench_mul<multifloat<double, 4>>();
+    bench_mul<multifloat<double, 4>>();
+    bench_mul<multifloat<double, 4>>();
+    bench_mul<multifloat<double, 4>>();
     std::cout << std::endl << std::endl;
 
     runbench<std::float16_t>();
