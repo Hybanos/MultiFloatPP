@@ -10,6 +10,8 @@
 double in;
 double out;
 
+bench_clock bc;
+
 template <typename T>
 int bitsize() { 
          if constexpr (std::is_same_v<T, std::float16_t>) return 16;
@@ -47,7 +49,7 @@ void bench_add() {
 
     for (int i = 0; i < N; i++) a *= b;
     for (int i = 0; i < RUNS; i++) {
-        auto t1 = rdtsc();
+        auto t1 = bc.get_cycles();
         for (int j = 0; j < N; j++) {
             a += b; a += b; a += b; a += b; a += b;
             a += b; a += b; a += b; a += b; a += b;
@@ -55,7 +57,7 @@ void bench_add() {
             a += b; a += b; a += b; a += b; a += b;
             a += b; a += b; a += b; a += b; a += b;
         }
-        auto t2 = rdtsc();
+        auto t2 = bc.get_cycles();
         
         vals[i] = (double) (t2 - t1) / (N * 25);
     }
@@ -73,7 +75,7 @@ void bench_mul() {
 
     for (int i = 0; i < N; i++) a *= b;
     for (int i = 0; i < RUNS; i++) {
-        auto t1 = rdtsc();
+        auto t1 = bc.get_cycles();
         for (int j = 0; j < N; j++) {
             a *= b; a *= b; a *= b; a *= b; a *= b;
             a *= b; a *= b; a *= b; a *= b; a *= b;
@@ -81,7 +83,7 @@ void bench_mul() {
             a *= b; a *= b; a *= b; a *= b; a *= b;
             a *= b; a *= b; a *= b; a *= b; a *= b;
         }
-        auto t2 = rdtsc();
+        auto t2 = bc.get_cycles();
         
         vals[i] = (double) (t2 - t1) / (N * 25);
     }

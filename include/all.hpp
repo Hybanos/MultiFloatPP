@@ -1,6 +1,6 @@
 #pragma once
 
-#include "common/rdtsc.hpp"
+#include "common/benchutils.hpp"
 
 #include "fp/multifloat.hpp"
 #include "fp/base.hpp"
