@@ -4,10 +4,15 @@ else
     GENERATOR="Unix Makefiles"
 fi
 
+if [ `hostname` = "Hahatop" ]; then
+    export CC=/opt/gcc-16.2.0/usr/local/bin/gcc
+    export CXX=/opt/gcc-16.2.0/usr/local/bin/g++
+fi
+
 cmake -B build -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release || exit
 cmake --build build --parallel || exit
 
 ./build/src/tests || exit
 taskset -c 2 ./build/src/bench 1 | tee bench.txt || exit
 
-python3 scripts/bench.py
+# python3 scripts/bench.py

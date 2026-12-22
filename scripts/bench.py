@@ -5,48 +5,55 @@ import matplotlib.pyplot as plt
 with open("bench.txt", "r") as f:
     data = f.readlines()
 
-r = r"(...) (\S+)\s*avg: (\S+) min: (\S+) max: (\S+) dev: (\S+)"
+r = r"(\S+) (FP\S+)\s+avg: (\S+) min: (\S+) max: (\S+) dev: (\S+)"
 points = []
 for line in data:
     match = re.match(r, line)
 
     if match is not None:
         # print(match.groups())
-        op, ftype, avg, mi, ma, dev = match.groups()
-        avg = float(avg)
+        label, ftype, avg, mi, ma, dev = match.groups()
         mi = float(mi)
-        ma = float(ma)
-        dev = float(dev)
 
         size = eval(ftype[2:].replace("x", "*"))
         n_limbs = int(ftype[2:].split("x")[1]) if "x" in ftype else 1
         base_bits = size // n_limbs
 
-        points.append((op, size, avg, base_bits, ftype, dev))
+        if label.startswith("SEQ"):
+            panel = 0
+        elif label.startswith("THROUGHPUT"):
+            panel = 1
+        else:  # AXPY
+            panel = 2
+        op = label.split("_")[-1] if "_" in label else label
 
-markers = {"ADD": "o", "MUL": "^"}
-bases = sorted({p[3] for p in points})
+        points.append((panel, op, size, mi, base_bits, ftype))
+
+markers = {"ADD": "o", "MUL": "^", "AXPY": "s"}
+titles = ["sequential add/mul", "throughput add/mul", "axpy"]
+bases = sorted({p[4] for p in points})
 mids = [(bases[i] + bases[i + 1]) / 2 for i in range(len(bases) - 1)]
 bounds = [bases[0] - 1] + mids + [bases[-1] + 1]
 cmap = mcolors.ListedColormap(plt.get_cmap("tab10").colors[:len(bases)])
 norm = mcolors.BoundaryNorm(bounds, cmap.N)
-sc = None
-for op in dict.fromkeys(p[0] for p in points):
-    pts = [p for p in points if p[0] == op]
-    cs = [p[3] for p in pts]
-    sc = plt.scatter([p[1] for p in pts], [p[2] for p in pts],
-                     c=cs, cmap=cmap, norm=norm,
-                     marker=markers.get(op, "o"), label=op)
-    plt.errorbar([p[1] for p in pts], [p[2] for p in pts],
-                 yerr=[p[5] for p in pts], fmt="none",
-                 ecolor="gray", capsize=2, alpha=0.8)
-for op, size, avg, base_bits, ftype, dev in points:
-    plt.annotate(ftype, (size, avg), textcoords="offset points", xytext=(5, 5), fontsize=8)
 
-plt.xlabel("fpoint size (bits)")
-plt.ylabel("time (cycles / op)")
-plt.yscale("log")
-plt.grid()
-plt.colorbar(sc, label="base type size (bits)", ticks=bases)
-plt.legend(title="operation")
+fig, axes = plt.subplots(1, 3, sharey=True, figsize=(18, 6))
+sc = None
+for panel in range(3):
+    ax = axes[panel]
+    ax.set_title(titles[panel])
+    for op in dict.fromkeys(p[1] for p in points if p[0] == panel):
+        pts = [p for p in points if p[0] == panel and p[1] == op]
+        sc = ax.scatter([p[2] for p in pts], [p[3] for p in pts],
+                        c=[p[4] for p in pts], cmap=cmap, norm=norm,
+                        marker=markers.get(op, "o"), label=op)
+        for p in pts:
+            ax.annotate(p[5], (p[2], p[3]), textcoords="offset points",
+                        xytext=(5, 5), fontsize=8)
+    ax.set_xlabel("fpoint size (bits)")
+    ax.set_yscale("log")
+    ax.grid()
+    ax.legend(title="operation")
+axes[0].set_ylabel("time (cycles / op, min)")
+fig.colorbar(sc, ax=axes, label="base type size (bits)", ticks=bases)
 plt.show()

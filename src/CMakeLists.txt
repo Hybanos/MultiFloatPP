@@ -9,9 +9,10 @@ foreach(exec ${executables})
         ${exec}.cpp
     )
 
-    target_compile_features(${exec} PRIVATE cxx_std_23)
+    target_compile_features(${exec} PRIVATE cxx_std_26)
     target_link_libraries(${exec} PRIVATE GTest::gtest_main PkgConfig::MPFR PkgConfig::GMP)
-    target_compile_options(${exec} PRIVATE -g -march=native -ffp-contract=off -fopenmp)
+    target_compile_options(${exec} PRIVATE -g -march=native -ffp-contract=off -freflection)
+    target_compile_options(${exec} PRIVATE -mprefer-vector-width=512)
 
 endforeach()
 
