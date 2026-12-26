@@ -15,4 +15,4 @@ cmake --build build --parallel || exit
 ./build/src/tests || exit
 taskset -c 2 ./build/src/bench 1 | tee bench.txt || exit
 
-# python3 scripts/bench.py
+python3 scripts/bench.py

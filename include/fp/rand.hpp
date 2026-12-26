@@ -4,6 +4,7 @@
 #include <limits>
 #include <cmath>
 #include <type_traits>
+#include <mpfr.h>
 
 #include "multifloat.hpp"
 

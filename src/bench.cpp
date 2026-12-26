@@ -1,6 +1,7 @@
 #include <iostream>
 #include <vector>
 #include <stdfloat>
+#include <meta>
 
 #include "all.hpp"
 
@@ -185,8 +186,10 @@ void throughput_mul() {
 
 template <typename T>
 void simd() {
-    // int n = 512;
+    // int n = 256;
     int n = 1024;
+    int reps = 2000;
+
     // std::vector<T> a(n);
     std::vector<T, AlignedAllocator<T, 256>> x(n);
     std::vector<T, AlignedAllocator<T, 256>> y(n);
@@ -203,14 +206,14 @@ void simd() {
 
     for (int i = 0; i < RUNS; i++) {
         auto t1 = bc.get_cycles();
-            for (int k = 0; k < 2000; k++) {
+            for (int k = 0; k < reps; k++) {
                 for (int j = 0; j < n; j++) 
                     z[j] = x[j] + y[j];
                 __asm__ __volatile__("" ::: "memory"); // banger ??
             }
         auto t2 = bc.get_cycles();
         
-        vals[i] = (double) (t2 - t1) / (2000 * n * 1);
+        vals[i] = (double) (t2 - t1) / (reps * n * 1);
         // std::cout << vals[i] << std::endl;
     }
 
@@ -252,6 +255,41 @@ void runbench() {
     std::cout << std::endl;
 }
 
+void mpfrbench() {
+    std::cout << "SEQ_ADD" << " MPFR" << 16  << " "; seq_add<mpfr_wrapper<16>>();
+    std::cout << "SEQ_ADD" << " MPFR" << 32  << " "; seq_add<mpfr_wrapper<32>>();
+    std::cout << "SEQ_ADD" << " MPFR" << 64  << " "; seq_add<mpfr_wrapper<64>>();
+    std::cout << "SEQ_ADD" << " MPFR" << 128 << " "; seq_add<mpfr_wrapper<128>>();
+    std::cout << "SEQ_ADD" << " MPFR" << 256 << " "; seq_add<mpfr_wrapper<256>>();
+    std::cout << "SEQ_ADD" << " MPFR" << 512 << " "; seq_add<mpfr_wrapper<512>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 16  << " "; seq_mul<mpfr_wrapper<16>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 32  << " "; seq_mul<mpfr_wrapper<32>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 64  << " "; seq_mul<mpfr_wrapper<64>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 128 << " "; seq_mul<mpfr_wrapper<128>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 256 << " "; seq_mul<mpfr_wrapper<256>>();
+    std::cout << "SEQ_MUL" << " MPFR" << 512 << " "; seq_mul<mpfr_wrapper<512>>();
+    std::cout << std::endl;
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 16  << " "; seq_add<mpfr_wrapper<16>>();
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 32  << " "; seq_add<mpfr_wrapper<32>>();
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 64  << " "; seq_add<mpfr_wrapper<64>>();
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 128 << " "; seq_add<mpfr_wrapper<128>>();
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 256 << " "; seq_add<mpfr_wrapper<256>>();
+    std::cout << "THROUGHPUT_ADD" << " MPFR" << 512 << " "; seq_add<mpfr_wrapper<512>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 16  << " "; seq_mul<mpfr_wrapper<16>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 32  << " "; seq_mul<mpfr_wrapper<32>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 64  << " "; seq_mul<mpfr_wrapper<64>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 128 << " "; seq_mul<mpfr_wrapper<128>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 256 << " "; seq_mul<mpfr_wrapper<256>>();
+    std::cout << "THROUGHPUT_MUL" << " MPFR" << 512 << " "; seq_mul<mpfr_wrapper<512>>();
+    std::cout << std::endl;
+    std::cout << "AXPY" << " MPFR" << 16  << " "; simd<mpfr_wrapper<16>>();
+    std::cout << "AXPY" << " MPFR" << 32  << " "; simd<mpfr_wrapper<32>>();
+    std::cout << "AXPY" << " MPFR" << 64  << " "; simd<mpfr_wrapper<64>>();
+    std::cout << "AXPY" << " MPFR" << 128 << " "; simd<mpfr_wrapper<128>>();
+    std::cout << "AXPY" << " MPFR" << 256 << " "; simd<mpfr_wrapper<256>>();
+    std::cout << "AXPY" << " MPFR" << 512 << " "; simd<mpfr_wrapper<512>>();
+}
+
 int main(int argc, char* argv[]) {
 
     in = std::stod(argv[1]);
@@ -268,6 +306,8 @@ int main(int argc, char* argv[]) {
     runbench<double>();
     // runbench<long double>();
     // runbench<std::float128_t>();
+
+    mpfrbench();
 
     std::cout << out << std::endl;
 

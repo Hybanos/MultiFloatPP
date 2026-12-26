@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 with open("bench.txt", "r") as f:
     data = f.readlines()
 
-r = r"(\S+) (FP\S+)\s+avg: (\S+) min: (\S+) max: (\S+) dev: (\S+)"
+r = r"(\S+) ((?:FP|MPFR)\S+)\s+avg: (\S+) min: (\S+) max: (\S+) dev: (\S+)"
 points = []
 for line in data:
     match = re.match(r, line)
@@ -15,9 +15,13 @@ for line in data:
         label, ftype, avg, mi, ma, dev = match.groups()
         mi = float(mi)
 
-        size = eval(ftype[2:].replace("x", "*"))
-        n_limbs = int(ftype[2:].split("x")[1]) if "x" in ftype else 1
-        base_bits = size // n_limbs
+        if ftype.startswith("MPFR"):
+            size = int(ftype[4:])
+            base_bits = 0  # sentinel: MPFR has no fixed base type, gets its own color
+        else:
+            size = eval(ftype[2:].replace("x", "*"))
+            n_limbs = int(ftype[2:].split("x")[1]) if "x" in ftype else 1
+            base_bits = size // n_limbs
 
         if label.startswith("SEQ"):
             panel = 0
@@ -55,5 +59,6 @@ for panel in range(3):
     ax.grid()
     ax.legend(title="operation")
 axes[0].set_ylabel("time (cycles / op, min)")
-fig.colorbar(sc, ax=axes, label="base type size (bits)", ticks=bases)
+cb = fig.colorbar(sc, ax=axes, label="base type size (bits)", ticks=bases)
+cb.ax.set_yticklabels(["MPFR" if b == 0 else str(b) for b in bases])
 plt.show()

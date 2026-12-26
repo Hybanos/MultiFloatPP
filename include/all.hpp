@@ -2,6 +2,8 @@
 
 #include "common/benchutils.hpp"
 
+#include "mpfr/wrapper.hpp"
+
 #include "fp/multifloat.hpp"
 #include "fp/base.hpp"
 #include "fp/add.hpp"
